@@ -41,9 +41,9 @@ export function Tour({ onDone }: { onDone: () => void }) {
     </>,
     <>
       <h2 ref={h} tabIndex={-1} id="tour-h">Is this you?</h2>
-      <p className="sub">Your section decides your timetable, section polls and who sees your birthday.</p>
+      <p className="sub">Your section and hostel decide your timetable, chats, polls and who sees your birthday.</p>
       <div className="who"><b>{profile.name}</b><span>Year {profile.year} · {sectionLabel(profile.section)}{hostel ? ` · Hostel ${hostel.code}` : ''}</span>
-        <a href="#profile" onClick={onDone}>Change</a></div>
+        <a href="#profile" onClick={onDone}>Not right?</a></div>
       <BirthdayField uid={uid} />
     </>,
     <>

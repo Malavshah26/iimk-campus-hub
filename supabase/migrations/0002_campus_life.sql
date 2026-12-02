@@ -4,6 +4,14 @@
 -- Run this whole file once in Supabase: SQL Editor -> New query -> paste -> Run.
 -- Run it AFTER 0001_init.sql. It is safe on a project that already has data, and safe to run twice.
 
+-- Stops a re-run from undoing later updates.
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'notices' and column_name = 'hostel') then
+    raise exception 'Update 0009 or later is already installed. Running 0002 again would undo parts of it, so nothing was changed.';
+  end if;
+end $$;
+
 -------------------------------------------------------------------------------
 -- Helpers
 -------------------------------------------------------------------------------

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useRef_ } from '../lib/ref'
-import { supabase } from '../lib/supabase'
+import { explain, supabase } from '../lib/supabase'
+import { yearLabel } from '../lib/audience'
 import { useToast } from '../lib/toast'
 import type { Year } from '../lib/types'
 import { askNotify, canNotify, notify, notifyAllowed, notifyBlocked } from '../lib/notify'
 import { reminderTime, setReminderTime } from '../lib/attendance'
 import { BirthdayField } from '../components/Birthday'
+import { GroupChange } from '../components/GroupChange'
 import { InstallButton } from '../components/Install'
 import { Seg } from '../components/Bits'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
@@ -17,20 +19,25 @@ export function ProfileForm({ first = false }: { first?: boolean }) {
   const toast = useToast()
   const [name, setName] = useState(profile?.name || '')
   const [phone, setPhone] = useState(profile?.phone || '')
-  const [year, setYear] = useState<Year>(profile?.year || '1')
-  const [section, setSection] = useState(profile?.section || 'A')
-  const [hostel, setHostel] = useState(profile?.hostel || '')
+  // Only asked at sign-up (the hostel also later, if it was left blank); changes after that go through the council.
+  const [year, setYear] = useState<Year | ''>('')
+  const [section, setSection] = useState('')
+  const [hostel, setHostel] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return
+    if (!name.trim() || (first && (!year || !section))) return
     setBusy(true)
-    const row = { id: session!.user.id, name: name.trim().slice(0, 60), phone: phone.trim().slice(0, 20) || null, year, section, hostel: hostel || null, updated_at: new Date().toISOString() }
-    const { error } = await supabase.from('profiles').upsert(row)
+    const id = session!.user.id
+    const row = { name: name.trim().slice(0, 60), phone: phone.trim().slice(0, 20) || null, updated_at: new Date().toISOString() }
+    const { error } = first
+      ? await supabase.from('profiles').upsert({ id, ...row, year, section, hostel: hostel || null })
+      : await supabase.from('profiles').update(hostel && !profile?.hostel ? { ...row, hostel } : row).eq('id', id)
     setBusy(false)
-    if (error) { setMsg(error.message); return }
+    if (error) { setMsg(explain(error.message)); return }
+    setMsg('')
     await reloadProfile()
     toast('Profile saved.')
     if (first) window.location.hash = '#classes'
@@ -45,21 +52,29 @@ export function ProfileForm({ first = false }: { first?: boolean }) {
         <input id="p-name" required maxLength={60} value={name} onChange={e => setName(e.target.value)} autoComplete="name" />
         <label htmlFor="p-phone">WhatsApp number (optional)</label>
         <input id="p-phone" inputMode="tel" maxLength={20} placeholder="98xxx xxxxx" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" />
-        <div className="row2">
-          <div><label htmlFor="p-year">Year</label>
-            <select id="p-year" value={year} onChange={e => setYear(e.target.value as Year)}><option value="1">Year 1</option><option value="2">Year 2</option></select></div>
-          <div><label htmlFor="p-sec">Section</label>
-            <select id="p-sec" value={section} onChange={e => setSection(e.target.value)}>
-              {ref.sections.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
-            </select></div>
-        </div>
-        <label htmlFor="p-hostel">Hostel</label>
-        <select id="p-hostel" value={hostel} onChange={e => setHostel(e.target.value)}>
-          <option value="">Choose…</option>
-          {ref.hostels.map(h => <option key={h.code} value={h.code}>Hostel {h.code}</option>)}
-        </select>
+        {first && <>
+          <label htmlFor="p-year">Batch</label>
+          <select id="p-year" required value={year} onChange={e => setYear(e.target.value as Year)}>
+            <option value="">Choose…</option>
+            {(['1', '2'] as const).map(y => <option key={y} value={y}>{yearLabel(y)}</option>)}
+          </select>
+          <label htmlFor="p-sec">Section</label>
+          <select id="p-sec" required value={section} onChange={e => setSection(e.target.value)}>
+            <option value="">Choose…</option>
+            {ref.sections.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
+          </select>
+        </>}
+        {(first || !profile?.hostel) && <>
+          <label htmlFor="p-hostel">Hostel</label>
+          <select id="p-hostel" value={hostel} onChange={e => setHostel(e.target.value)}>
+            <option value="">Choose…</option>
+            {ref.hostels.map(h => <option key={h.code} value={h.code}>Hostel {h.code}</option>)}
+          </select>
+        </>}
+        {first && <p className="note">Check these: they decide your timetable, chats and votes, and the council has to approve changes later.</p>}
         <button className="btn pri" type="submit" disabled={busy}>{busy ? 'Saving…' : first ? 'Continue' : 'Save'}</button>
         {msg && <p className="note err">{msg}</p>}
+        {!first && session && profile && <GroupChange key={profile.year + profile.section + (profile.hostel || '')} />}
         {!first && session && <BirthdayField uid={session.user.id} />}
         {!first && <Notifications />}
         {!first && <Appearance />}

@@ -56,7 +56,7 @@ export function Polls() {
       </>}
     </div>
   )
-  const head = <div className="hd"><div><h2>Polls & elections</h2><p className="sub">Vote on council decisions. In elections your vote is secret and final.</p></div></div>
+  const head = <div className="hd"><div><h2>Polls & elections</h2><p className="sub">Vote on council decisions. Election votes are final and saved without your name.</p></div></div>
   if (!isAdmin) return <section>{head}{list}</section>
   return <div className="grid"><NewPoll onDone={reload} /><section>{head}{list}</section></div>
 }
@@ -78,7 +78,7 @@ function PollCard({ p, mine, t, admin, onChange }: { p: Poll; mine?: MyVote; t?:
 
   const vote = async (optionId: number) => {
     const label = opts.find(o => o.id === optionId)?.label || ''
-    if (p.secret && !confirm(`Vote for “${label}”?\n\nElection votes are final and secret: you can’t change it, and nobody can see who you voted for.`)) return
+    if (p.secret && !confirm(`Vote for “${label}”?\n\nElection votes are final: you can’t change it. Your choice is only added to the total; it isn’t saved with your name.`)) return
     setBusy(true)
     const { error } = await supabase.rpc('poll_vote', { p_poll: p.id, p_option: optionId })
     setBusy(false)
@@ -134,7 +134,7 @@ function PollCard({ p, mine, t, admin, onChange }: { p: Poll; mine?: MyVote; t?:
       <div className="ch"><h3>{p.title}</h3>
         {p.sample && <span className="tag t-sun">Sample</span>}
         <span className={'tag ' + (live ? 't-ok' : '')}>{live ? (p.secret ? 'Election · open' : 'Open') : 'Closed'}</span></div>
-      <div className="meta">{audience(p)} · {live ? 'closes ' : 'closed '}{whenLabel(p.closes_at)} · {t ? `${t.voters} voted` : '…'}{p.secret ? ' · secret ballot' : ''}</div>
+      <div className="meta">{audience(p)} · {live ? 'closes ' : 'closed '}{whenLabel(p.closes_at)} · {t ? `${t.voters} voted` : '…'}{p.secret ? ' · choices saved without names' : ''}</div>
       {p.details && <Text text={p.details} />}
       {body}
       {voted && p.secret && counts && <p className="note">✓ You voted{ballot ? ` for ${ballot}` : ''}.</p>}
@@ -144,7 +144,7 @@ function PollCard({ p, mine, t, admin, onChange }: { p: Poll; mine?: MyVote; t?:
         <button className="btn" type="button" onClick={() => { if (confirm('Delete this poll and all its votes for everyone?')) run(supabase.from('polls').delete().eq('id', p.id), 'Poll deleted.') }}>Delete</button>
       </div>}
       {voters && <div className="voters">
-        <p className="note">{voters.length} voted{p.secret ? ' (names only: choices are never stored with names)' : ''}.</p>
+        <p className="note">{voters.length} voted{p.secret ? ' (names only; choices are kept just as totals)' : ''}.</p>
         {voters.length > 0 && <ol>{voters.map((v, i) => <li key={i}>{v.name || v.email} <span className="meta">· {v.email}{v.year ? ` · Y${v.year} ${v.section ? sectionLabel(v.section) : ''}` : ''}</span></li>)}</ol>}
       </div>}
     </div>
@@ -191,7 +191,7 @@ function NewPoll({ onDone }: { onDone: () => void }) {
       <Seg value={kind} onChange={setKind} options={[['poll', 'Quick poll'], ['election', 'Election']]} />
       <p className="note">{kind === 'poll'
         ? 'One choice each, changeable until it closes. Voters see results after voting.'
-        : 'Secret ballot: one final vote each, nobody (council included) can see who voted for whom, results only after closing. Add “NOTA” as an option if you want one.'}</p>
+        : 'One final vote each. Choices are kept only as totals, never with names, and results show only after closing. In a very small group the result itself can give votes away. Add “NOTA” as an option if you want one.'}</p>
       <label htmlFor="pl-t">{kind === 'poll' ? 'Question' : 'Post / question'}</label>
       <input id="pl-t" required maxLength={140} value={title} onChange={e => setTitle(e.target.value)} placeholder={kind === 'poll' ? 'Which date for the town hall?' : 'Section C class representative'} />
       <label htmlFor="pl-d">Details (optional)</label>

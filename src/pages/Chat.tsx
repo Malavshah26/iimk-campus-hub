@@ -19,7 +19,7 @@ export function Chat() {
 
   return (
     <section>
-      <div className="hd"><div><h2>Chat</h2><p className="sub">Your section and your hostel. Everyone in the room sees every message, so be kind; report anything abusive.</p></div></div>
+      <div className="hd"><div><h2>Chat</h2><p className="sub">Your section and your hostel. Everyone in the room sees every message, so be kind; report anything abusive. If you join later, you see messages from then on.</p></div></div>
       {rooms.length > 1 && <Chips label="Room" value={cur.id} onChange={setRoom} options={rooms.map(r => [r.id, r.label] as [string, string])} />}
       {!profile.hostel && <p className="note" style={{ margin: '-4px 0 12px' }}>Set your hostel in <a href="#profile">Profile</a> to join your hostel’s chat.</p>}
       <Room key={cur.id} room={cur.id} label={cur.label} uid={uid} />

@@ -10,7 +10,9 @@ prototype in a claude.ai chat and was rebuilt here as a real app.
   sub-tabs that keep their own `#route`; a header opens its last-used tab (`hub.lastTab`). Group badges sum the tabs'.
 - Supabase: Postgres + row-level security, email OTP sign-in, private `photos` storage bucket, Realtime.
 - No custom server. All access control lives in `supabase/migrations/` (0001 base, 0002 campus life, 0003 shuttle,
-  0004 section sessions, 0005 contact emails, 0006 polls + birthdays, 0007 lost & found, 0008 admin overview, 0009 audiences/chat/medical/airport/samples). New
+  0004 section sessions, 0005 contact emails, 0006 polls + birthdays, 0007 lost & found, 0008 admin overview, 0009 audiences/chat/medical/airport/samples,
+  0010 medical numbers, 0011 vote totals + section lock). 0002, 0006 and 0009 refuse to re-run once later updates are in
+  (they would undo them); `supabase/seed_samples.sql` loads the sample posts on a new setup. New
   schema changes go in a new numbered file that is safe to re-run (`if not exists`, `drop policy if exists`).
 - Server code (Vercel functions): `api/keepalive.js`, a daily cron calling `rpc/ping` so the free project doesn't
   pause; `api/ics.js`, which fetches a student's calendar .ics (campus JWT required, Google/Outlook hosts only).
@@ -44,7 +46,7 @@ prototype in a claude.ai chat and was rebuilt here as a real app.
   C1–C4, C6, MDC, ...). `src/lib/sessionTitle.ts` parses them so attendance groups by course code (EE, CMA, OS,
   CF, LEPM) and rooms show as "Room B1"; full course names come from the timetable table if an admin has entered
   matching codes. First connect auto-filters to "Session No" when the calendar has other events; Classes offers
-  to fix the profile section if it differs from the calendar's section. The owner is in Section C. The owner's classes live in their
+  to ask the council for the calendar's section if the profile's differs. The owner is in Section C. The owner's classes live in their
   @iimk.ac.in Google account, not the personal Gmail connected to Claude.
 - Duplicate classes: real IIMK calendars contain the same invite twice (two UIDs, same title/time) and several sessions of
   one course stacked in one slot ("RIL(LSM)" sessions 18-24 all Tue 14:40). `mergeEvents()` (`src/lib/calMerge.ts`) makes
@@ -71,8 +73,10 @@ prototype in a claude.ai chat and was rebuilt here as a real app.
 - Polls (0006, `src/pages/Polls.tsx`, `src/lib/polls.ts`): created only via `poll_create()` (admins), voted only via
   `poll_vote()`; audience = everyone / a year / a year+section (`poll_for_me()` in RLS). Quick polls: `poll_votes` row with
   option_id, changeable, results after voting (admins always). Elections (`secret`): `poll_votes` row with option_id NULL
-  records *that* you voted, an unlinked `poll_ballots` row (no user, no time, no policies) records *what*; final; counts
-  from `poll_tally()` only after `closes_at`. `polls_guard` trigger: only `closes_at` may change, never after it passed.
+  records *that* you voted; the choice only adds 1 to a counter in `poll_totals` (0011; one per option, no policies, every
+  counter of the poll rewritten on each vote so row stamps give nothing away). Final; counts from `poll_tally()` only after
+  `closes_at`. (Before 0011 each choice was a row in `poll_ballots`, which Postgres `xmin` linked to the voter.) Never claim
+  "nobody can ever see": someone with SQL access watching the totals live, or a tiny electorate, can give votes away. `polls_guard` trigger: only `closes_at` may change, never after it passed.
   `poll_voters()` gives admins names (not choices). The app remembers "you voted for X" only in `hub.ballots`. Tab badge =
   open polls you can vote in and haven't (`useUnvotedPolls`, refreshed by the `hub:polls` window event).
 - Birthdays (0006 `birthdays`, `src/components/Birthday.tsx`): opt-in, month+day only, a row exists only if the student
@@ -115,6 +119,11 @@ prototype in a claude.ai chat and was rebuilt here as a real app.
   A batch / A section / A hostel, then the batch, batch+section or hostel). Batches show as PGP numbers: `batchName()`
   assumes the batch that joined in June 2026 is PGP30 (= Year 1 in 2026-27) and rolls over each June; change `FIRST`
   in audience.ts if that's off.
+- Batch, section and hostel (0011) are set once at sign-up; `profiles_group_guard` blocks later changes (a blank hostel can be
+  filled once; SQL editor exempt). Students ask via `profile_change_request()` (Profile -> Ask to change, or Classes when the
+  calendar's section differs); admins decide in Admin -> Overview (`profile_change_list/decide`, count on the Admin button; not
+  their own unless sole admin). `group_membership` keeps since when a student is in their section/hostel; `chat_since(room)`
+  in the chat read policy shows members only messages from then on. Helpers `src/lib/profileChange.ts`.
 - Chat (`src/pages/Chat.tsx`, `src/lib/chat.ts`): rooms `sec:<year>:<section>` and `hostel:<code>`; `chat_room_ok()` = member.
   Admins never read rooms; `chat_reported()` / `chat_moderate()` show and remove reported messages. Unread badge from
   `hub.chatSeen`. No chat notifications on purpose (noise). Don't reuse class `who` (the intro uses it): chat uses `msgwho`.

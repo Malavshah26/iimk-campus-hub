@@ -10,14 +10,14 @@ Notices, events and polls/elections can be for everyone, one batch (year), one s
 |---|---|
 | **Classes** | Section-wise timetable (A–H, LSM, FIN; Year 1 and 2) or **your own Google Calendar** (secret iCal link, kept on your device), private attendance with course-wise %, “can miss N more” at 75%, and **Compare people** to find common free slots |
 | **Notices** | Council announcements, pinned notices as a banner, unread badge |
-| **Polls** | Council quick polls (change your vote until it closes) and **elections** with a secret ballot: one final vote each, nobody can link a vote to a person, results only after closing. For everyone, one year or one section |
+| **Polls** | Council quick polls (change your vote until it closes) and **elections**: one final vote each, choices kept only as running totals (never with names), results only after closing. For everyone, one year or one section |
 | **Events** | Anyone can post club events and talks; flags clashes with other events and with *your* classes, shows organisers which sections have class at that time; “I’m going”, Google Calendar / .ics |
 | **Mess menu** | Weekly menu with what’s on now; 👍/👎 per meal (totals for all, comments only for the council) |
 | **Shuttle** | Campus shuttle (PGP Auditorium, Phase V, C&D Housing, Maingate): From/To (or anywhere), next shuttle with its stops, full timetable per direction; city buses if any |
 | **Autos & taxis** | Auto and taxi drivers who serve campus, with Call / WhatsApp / Copy |
 | **Laundry** | Live washing-machine status for all 17 hostels, queues, fault reports, “wash done” notification |
 | **Carpool** | Post where and when you’re going (1–6 seats free); see rides going the same way, call or WhatsApp the poster; separate **Airport cabs** to/from Calicut airport matched by flight time |
-| **Chat** | Group chat for your section and your hostel, with reporting; admins only see reported messages |
+| **Chat** | Group chat for your section and your hostel (you see messages from when you joined), with reporting; in the app, admins only see reported messages |
 | **Medical** | Call the IIMK ambulance or dispensary; request medicines (delivered or for pick-up), private to you and the medical desk |
 | **Book a room** | Discussion rooms and courts: day view, tap a free slot, no double bookings, fair-use limits |
 | **Lost & found** | Post lost or found items with photo, category, campus place and time; each gets a code like LF-2611-X4EK. The board suggests lost↔found matches (and notifies you of new ones), people respond ("This is mine", "I found it") or WhatsApp the poster, finders say where the item is now (with them, security, admin office). Mark reunited; report bad posts; council **Desk** to hide reports, hand over desk items and close old posts |
@@ -28,7 +28,7 @@ Notices, events and polls/elections can be for everyone, one batch (year), one s
 
 Also: **search everything** (header button, `/` or Ctrl+K: pages, notices, polls, events, lost & found, buy & sell, contacts and the mess menu; a result opens that exact item), **Light / Dark / Auto** theme in Profile, an **Install app** button (one tap on Android/desktop Chrome, step-by-step on iPhone) with proper app icons, a 4-step intro for new students (profile, calendar sync, notifications), opt-in birthdays shown to your own section on the home screen, works offline for timetable/menu/bus/contacts, installable on phones, in-app notifications (wash done, ride joined, complaint updated, new notice or poll, event and booking reminders, evening attendance reminder), and a daily keep-alive so the free database doesn’t pause.
 
-Only signed-in `@iimk.ac.in` accounts can see or post anything. This is enforced in the database (row-level security), not just in the app.
+Only signed-in `@iimk.ac.in` accounts can see or post anything. This is enforced in the database (row-level security), not just in the app. Batch, section and hostel are chosen once at sign-up; later changes need a council admin’s approval (Admin → Overview). Whoever holds the Supabase login can read everything in the database, chats and medicine requests included, so keep that account to as few people as possible.
 
 ## Tech
 

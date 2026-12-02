@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast'
 import { AUTO_GROUP } from '../lib/autos'
 import { sectionLabel } from '../lib/util'
 import { ErrorNote, Loading } from '../components/Bits'
+import { ChangeRequests } from '../components/ChangeRequests'
 
 /** Where a checklist item's "Fix" goes: an Admin tab, or a page/link. */
 export type FixTab = 'timetable' | 'mess' | 'feedback' | 'bus' | 'contacts' | 'hostels' | 'facilities' | 'slots' | 'admins' | 'usage'
@@ -144,6 +145,7 @@ export function AdminOverview({ onTab }: { onTab: (t: FixTab) => void }) {
   return (
     <div className="ovw">
       <ErrorNote error={error} />
+      <ChangeRequests />
       <div className="panel">
         <div className="hd wrap"><div><h3>Launch checklist</h3><p className="sub" style={{ marginBottom: 0 }}>{doneCount} of {items.length} done{todo.length ? '' : '. Ready for the whole batch.'}</p></div>
           <button className="linkbtn" type="button" onClick={load}>refresh</button></div>

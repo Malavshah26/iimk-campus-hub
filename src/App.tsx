@@ -121,6 +121,12 @@ function NowBoard() {
   </>
 }
 
+/** Admin button, with the number of section/hostel changes waiting for approval. */
+function AdminLink() {
+  const { data } = useLive<{ id: number }>('change-count', () => supabase.from('profile_requests').select('id').eq('status', 'pending') as never, ['profile_requests'])
+  return <a className="hbtn" href="#admin">Admin<Badge n={data.length} /></a>
+}
+
 /** The newest pinned notice, until the student closes it. */
 function PinnedBanner({ notices, route }: { notices: Notice[]; route: Route }) {
   const [closed, setClosed] = useState(() => local<string[]>('hub.closedNotices', []))
@@ -216,7 +222,7 @@ function Shell() {
               <button className="hbtn" type="button" onClick={() => setSearching(true)} aria-label="Search" title="Search (/)">
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                 <span className="hide-sm">Search</span></button>
-              {isAdmin && <a className="hbtn" href="#admin">Admin</a>}
+              {isAdmin && <AdminLink />}
               <a className="hbtn" href="#profile">Profile</a>
             </div>
           </div>

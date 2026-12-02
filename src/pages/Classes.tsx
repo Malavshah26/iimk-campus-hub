@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { useAuth, useMe } from '../lib/auth'
+import { useMe } from '../lib/auth'
 import { useRef_ } from '../lib/ref'
 import { attKey, markMany } from '../lib/attendance'
 import { sectionClasses, sessionsOn, sessionsUpdated, useSessions } from '../lib/sections'
 import { calendarSection, myClasses, useCal } from '../lib/gcal'
 import { CalendarSync } from '../components/CalendarSync'
-import { supabase } from '../lib/supabase'
+import { explain, supabase } from '../lib/supabase'
+import { askChange, useMyChange } from '../lib/profileChange'
 import { useToast } from '../lib/toast'
 import { useTick } from '../lib/useLive'
 import type { AttendanceRow, Year } from '../lib/types'
@@ -47,21 +48,21 @@ function MyTimetable() {
   const toast = useToast()
   const [year, setYear] = useState<Year>(profile.year)
   const [section, setSection] = useState(profile.section)
-  // Follow the profile if the student changes their section (e.g. "Switch my profile to Section C").
+  // Follow the profile if the council approves a section change.
   useEffect(() => { setYear(profile.year); setSection(profile.section) }, [profile.year, profile.section])
   const [woff, setWoff] = useState(0)
   const [day, setDay] = useState(today())
   const [att, setAtt] = useState<Record<string, AttendanceRow>>({})
   const cal = useCal()
-  const { reloadProfile } = useAuth()
-  // "EE(C)" in the invites means Section C: offer to fix the profile if it says otherwise.
+  const { latest, reload: reloadChange } = useMyChange(uid)
+  // "EE(C)" in the invites means Section C: offer to ask the council if the profile says otherwise.
   const calSec = ref.sections.find(s => s.code.toUpperCase() === calendarSection(cal))
   const fixSection = async () => {
     if (!calSec) return
-    const { error } = await supabase.from('profiles').update({ section: calSec.code, updated_at: new Date().toISOString() }).eq('id', uid)
-    if (error) return toast('Couldn’t update your profile: ' + error.message)
-    await reloadProfile()
-    toast(`Profile updated to ${sectionLabel(calSec.code)}.`)
+    const { error } = await askChange({ year: profile.year, section: calSec.code, hostel: profile.hostel }, `My calendar is for ${sectionLabel(calSec.code)}`)
+    if (error) return toast(explain(error.message))
+    reloadChange()
+    toast(`Asked the council to move you to ${sectionLabel(calSec.code)}.`)
   }
 
   useEffect(() => {
@@ -141,7 +142,9 @@ function MyTimetable() {
       <div>
         <CalendarSync />
         {calSec && calSec.code !== profile.section && <div className="status show">
-          Your calendar is for <b>{sectionLabel(calSec.code)}</b>, but your profile says {sectionLabel(profile.section)}. <button className="linkbtn" type="button" onClick={fixSection}>Switch my profile to {sectionLabel(calSec.code)}</button>
+          Your calendar is for <b>{sectionLabel(calSec.code)}</b>, but your profile says {sectionLabel(profile.section)}. {latest?.status === 'pending'
+            ? <>Your change request is with the council.</>
+            : <button className="linkbtn" type="button" onClick={fixSection}>Ask to move me to {sectionLabel(calSec.code)}</button>}
         </div>}
         <div className={'viewbar' + (own ? '' : ' other')}>
           {own

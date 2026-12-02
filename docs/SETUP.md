@@ -10,7 +10,9 @@ About 30 minutes. You need: a GitHub account (this repository), a free [Supabase
 > (polls and elections, opt-in birthdays), `0007_lost_found.sql` (categories, places, matches, responses and reports in
 > Lost & found), `0008_launch_overview.sql` (Admin -> Overview: launch checklist and sign-up numbers),
 > `0009_audiences_chat_medical.sql` (posts for a batch/section/hostel, group chats, medicine requests, airport cabs,
-> sample posts), `0010_medical_contacts.sql` (campus ambulance and dispensary numbers). Until then the new parts say
+> sample posts), `0010_medical_contacts.sql` (campus ambulance and dispensary numbers), `0011_vote_totals_section_lock.sql`
+> (election votes kept only as totals; section and hostel changes need approval. It permanently deletes the old per-vote
+> ballots after adding them up, which is the point). Until then the new parts say
 > they need the database update;
 > everything else keeps working.
 
@@ -33,16 +35,17 @@ In the Supabase dashboard open **SQL Editor → New query**, then run these file
 3. `supabase/migrations/0003_campus_shuttle.sql`: campus shuttle, with the timetable w.e.f. 09.06.2026
 4. `supabase/migrations/0004_section_sessions.sql`: section timetables shared from students' synced calendars
 5. `supabase/migrations/0005_contact_emails.sql`: emails on contacts, plus the real IIMK office numbers
-6. `supabase/migrations/0006_polls_birthdays.sql`: polls and secret-ballot elections, opt-in section birthdays
+6. `supabase/migrations/0006_polls_birthdays.sql`: polls and elections, opt-in section birthdays
 7. `supabase/migrations/0007_lost_found.sql`: Lost & found with categories, places, reference codes, matches, responses and reports
 8. `supabase/migrations/0008_launch_overview.sql`: Admin -> Overview (launch checklist, sign-ups, activity)
-9. `supabase/migrations/0009_audiences_chat_medical.sql`: notices/events/polls for a batch, section or hostel; section and hostel chats; medicine requests; airport cabs; sample posts (added once an admin exists; run it again after step 6 on a new setup)
+9. `supabase/migrations/0009_audiences_chat_medical.sql`: notices/events/polls for a batch, section or hostel; section and hostel chats; medicine requests; airport cabs; sample posts (added once an admin exists; on a new setup run `supabase/seed_samples.sql` after step 6 if you want them)
 10. `supabase/migrations/0010_medical_contacts.sql`: IIMK ambulance and dispensary numbers (the Medical page's call buttons)
-11. `supabase/seed.sql`: hostels, class timings, sample menu and contacts
-12. *(Demo only, skip for real use)* `supabase/seed_timetable.sql` fills every section with **made-up** subjects. To remove them later: `delete from public.timetable;`
-13. Optional: the latest mess menu from `supabase/menus/` (e.g. `2026-11_mess_menu.sql`)
+11. `supabase/migrations/0011_vote_totals_section_lock.sql`: election votes kept only as totals; batch/section/hostel changes need a council admin
+12. `supabase/seed.sql`: hostels, class timings, sample menu and contacts
+13. *(Demo only, skip for real use)* `supabase/seed_timetable.sql` fills every section with **made-up** subjects. To remove them later: `delete from public.timetable;`
+14. Optional: the latest mess menu from `supabase/menus/` (e.g. `2026-11_mess_menu.sql`)
 
-Each should finish with "Success. No rows returned". If Supabase pops up a "destructive operation" warning, click **Run this query** (the files remove and recreate access rules so they can be re-run). Running a file twice is harmless for 0002–0010 and the seeds.
+Each should finish with "Success. No rows returned". If Supabase pops up a "destructive operation" warning, click **Run this query** (the files remove and recreate access rules so they can be re-run). Run each file once. Running an older one again later isn’t always harmless; 0002, 0006 and 0009 refuse to run once newer updates are in.
 
 ## 3. Check the email domain
 
@@ -123,11 +126,12 @@ On the **Admin** page, start with **Overview**: its launch checklist shows which
 - **Transport:** the campus shuttle (PGP Auditorium, Phase V Campus, C&D Housing, Maingate) is loaded by 0003. When a new bus sheet comes out, copy its rows from Excel and paste them into **Admin → Transport → Campus shuttle**; it shows a preview and replaces the old timetable.
   **Auto and taxi drivers:** paste the drivers' list (e.g. the WhatsApp message, one "Name. +91…" per line) into **Admin → Transport → Autos & taxis**, check the preview, save. The numbers are kept only in the database, not in this public repository. City buses (if any) go at the bottom.
 - **Contacts:** the IIMK office numbers and emails come from migration 0005. Add more (security, medical centre, mess office, computer centre, library) in **Admin → Contacts**; several emails can go in one contact, separated by commas.
-- **Polls & elections:** start them from the **Polls** tab (admins see a form). *Quick poll*: one choice each, changeable until it closes, results after voting. *Election*: secret ballot, one final vote each, results only after closing; the database stores that someone voted separately from what they voted, so not even admins can link the two. **Who voted** lists voters (names only) so you can check eligibility. Voting by section relies on the section students set in their profile.
+- **Polls & elections:** start them from the **Polls** tab (admins see a form). *Quick poll*: one choice each, changeable until it closes, results after voting. *Election*: one final vote each, results only after closing. Choices are kept only as running totals per candidate, never with names, so neither admins nor someone looking at the database later can tell who chose whom. Two limits: someone with the Supabase login who watches the totals *while* people vote could work votes out, and in a very small group the result itself can give votes away. Keep the Supabase login away from candidates during an election. **Who voted** lists voters (names only) so you can check eligibility. Section and hostel elections go by the student’s profile, which they can’t change themselves (first choice at sign-up is theirs, so glance at **Who voted** for names that don’t belong).
 - **Lost & found:** council admins get a **Desk** view (Market → Lost & found → Desk): posts students reported (hide or dismiss), found items handed to security or the admin office (**Handed to owner**), posts open for 30+ days (**Close as unclaimed**) and hidden posts. Old reunited and closed posts are removed by **Usage & clean-up**.
 - **Medical:** the IIMK ambulance and dispensary numbers come from 0010 (group `Medical`) and are the Call buttons on **Campus → Medical**; change them in **Admin → Contacts** if they change. Then add who handles medicine requests: **Campus → Medical → Medical desk** (by email). Requests are private to the student and the desk, not all admins.
 - **Sample posts:** 0009 adds a few sample Buy & sell listings, events and polls (marked *Sample*) so the app doesn't look empty. Remove them all with one tap in **Admin → Overview** once real posts come in.
-- **Chats:** every student is in their section's chat and their hostel's chat. Admins don't read chats; reported messages appear under **Chat → Reported messages** for admins to remove or dismiss.
+- **Chats:** every student is in their section's chat and their hostel's chat. In the app, admins don't read chats (whoever holds the Supabase login can); students see messages from when they joined; reported messages appear under **Chat → Reported messages** for admins to remove or dismiss.
+- **Section and hostel changes:** students pick batch, section and hostel once at sign-up; after that they ask from **Profile → Ask to change**. Requests show on the **Admin** button and at the top of **Admin → Overview** (**Approve**, **Decline**, **Approve all**). An admin can’t decide their own unless they’re the only one. After a move, a student sees the new chats from that point on. Don’t approve moves while an election they could vote in is open. When a year rolls over or hostels are reallocated, students ask and you **Approve all** after a look at the names.
 - **Hostels:** set the real number of washing machines in each hostel.
 - **Facilities:** the rooms and courts students can book. The six listed are samples: rename, add, or untick *Bookable*.
 - **Class timings:** already set to 09:15 start, 75-minute classes, 20-minute breaks, lunch 13:40–14:40.
@@ -166,7 +170,7 @@ On the **Admin** page, start with **Overview**: its launch checklist shows which
 | "Set up custom SMTP to edit the source" | Expected: templates unlock after step 4.1. |
 | Sign-in email never arrives / "rate limit" | Check spam; set up SMTP (step 4.1); check Authentication → Logs. |
 | "Use your @iimk.ac.in email" | Wrong domain; see step 3. |
-| A tab says it "needs the latest database update" | Run `supabase/migrations/0002_campus_life.sql` (step 2). |
+| A tab says it "needs the latest database update" | Run the newest file in `supabase/migrations/` you haven’t run yet (step 2). |
 | Data loads but posting fails | Make sure step 2 ran fully, in order. |
 | Site works but shows no data at all, project dashboard says *Paused* | Click **Restore project** in Supabase (section 8). |
 | Photo picker doesn't open inside an app | Open the site in Chrome/Safari, or paste the photo into the paste box. |

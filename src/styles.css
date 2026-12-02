@@ -439,13 +439,14 @@ button.hbtn{background:transparent;cursor:pointer;gap:6px;font-family:inherit}
 .chkmark{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--onhi);margin-top:1px}
 .chk.ok .chkmark{background:var(--hi);border-color:var(--hi)}
 .chk.ok b{color:var(--mut)}
+.chk.req{grid-template-columns:minmax(0,1fr) auto}
 .chkacts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
 .chkacts .btn{min-height:36px;padding:4px 12px;font-size:14px}
 .ovtiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
 .ovtiles .big{font-size:clamp(26px,3.4vw,34px);margin-top:2px}
 table.adm.ovtable{min-width:520px;border-spacing:0}
 table.adm.ovtable th,table.adm.ovtable td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-@media(max-width:600px){.chk{grid-template-columns:28px minmax(0,1fr)}.chkacts{grid-column:2;justify-content:flex-start}}
+@media(max-width:600px){.chk{grid-template-columns:28px minmax(0,1fr)}.chkacts{grid-column:2;justify-content:flex-start}.chk.req{grid-template-columns:minmax(0,1fr)}.chk.req .chkacts{grid-column:1}}
 
 /* Classes: one view (your classes) with "See another section" */
 .viewbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin:0 0 12px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);font-size:14.5px}

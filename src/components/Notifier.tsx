@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useMe } from '../lib/auth'
+import { useAuth, useMe } from '../lib/auth'
 import { notify } from '../lib/notify'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
@@ -10,6 +10,7 @@ import { myClasses } from '../lib/gcal'
 import { useRef_ } from '../lib/ref'
 import { MATCH_MIN, matchScore } from '../lib/lostfound'
 import type { LostItem } from '../lib/types'
+import { groupText } from '../lib/profileChange'
 
 const STATUS: Record<string, string> = { open: 'open', progress: 'in progress', fixed: 'fixed' }
 
@@ -45,6 +46,9 @@ export function Notifier() {
   const alert = useAlert()
   const alertRef = useRef(alert)
   alertRef.current = alert
+  const { reloadProfile } = useAuth()
+  const reloadRef = useRef(reloadProfile)
+  reloadRef.current = reloadProfile
 
   // Wash finished.
   const washes = useLive<{ id: string; ends_at: string | null }>('my-washes',
@@ -140,6 +144,15 @@ export function Notifier() {
         const row = r as { id: string; user_id: string; items: string; urgency: string }
         if (row.user_id === uid) return
         alertRef.current(row.urgency === 'now' ? 'Urgent medicine request' : 'New medicine request', row.items, 'medq' + row.id)
+      })
+      // The council decided on my batch/section/hostel change, or (admins only) a new request came in.
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profile_requests', filter: `user_id=eq.${uid}` }, ({ new: r }) => {
+        const row = r as { status: string; year: string; section: string; hostel: string | null }
+        if (row.status === 'approved') { reloadRef.current(); alertRef.current('Profile change approved', `You’re now ${groupText(row)}.`, 'grp') }
+        if (row.status === 'declined') alertRef.current('Profile change declined', `The council didn’t approve ${groupText(row)}.`, 'grp')
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'profile_requests' }, ({ new: r }) => {
+        if ((r as { user_id: string }).user_id !== uid) alertRef.current('Section or hostel change', 'A student asked for one. Approve or decline it in Admin → Overview.', 'grpq')
       })
       // Realtime only delivers polls this student can see (row-level security), i.e. ones meant for them.
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'polls' }, ({ new: p }) => {

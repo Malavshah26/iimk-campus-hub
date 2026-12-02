@@ -4,6 +4,14 @@
 -- If Supabase warns about "destructive operations", click "Run this query" (it only re-creates access rules).
 -- Needs 0002 (events, notices) and 0006 (polls) first.
 
+-- Stops a re-run from undoing later updates.
+do $$
+begin
+  if to_regclass('public.poll_totals') is not null then
+    raise exception 'Update 0011 is already installed. Running 0009 again would undo parts of it, so nothing was changed. To load the sample posts, run supabase/seed_samples.sql.';
+  end if;
+end $$;
+
 -------------------------------------------------------------------------------
 -- Who something is for: everyone, a year (batch), a section of a year, or a hostel.
 -- True when the signed-in student is in that audience (null = no restriction).

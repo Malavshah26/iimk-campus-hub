@@ -2,12 +2,20 @@
 -- Run once in Supabase: SQL Editor -> New query -> paste -> Run. Safe to run twice.
 -- If Supabase warns about "destructive operations", click "Run this query" (it only re-creates access rules).
 
+-- Stops a re-run from undoing later updates.
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'polls' and column_name = 'hostel') then
+    raise exception 'Update 0009 or later is already installed. Running 0006 again would undo parts of it, so nothing was changed.';
+  end if;
+end $$;
+
 -------------------------------------------------------------------------------
 -- Polls and elections
 --   Quick poll: one choice per student, can be changed until it closes; results show after you vote.
---   Election (secret = true): one final vote per student; the database keeps *that* you voted
---   (poll_votes, option_id null) apart from *what* you voted (poll_ballots, no user, no time),
---   so nobody, council included, can link a ballot to a person. Results appear only after closing.
+--   Election (secret = true): one final vote per student. This file keeps *that* you voted (poll_votes)
+--   apart from *what* you voted (poll_ballots), but someone with SQL access could still pair them up;
+--   0011 replaces the ballots with totals. Results appear only after closing.
 -- Polls are created only through poll_create() and voted on only through poll_vote().
 -------------------------------------------------------------------------------
 
