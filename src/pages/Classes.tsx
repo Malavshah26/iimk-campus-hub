@@ -227,7 +227,9 @@ function MyTimetable() {
   )
 }
 
-const PCOL = ['#2457a6', '#2a7f7a', '#7a4f9a', '#a6762a', '#a8506a', '#4a5568']
+// Up to 12 people (you + 11), each with their own colour.
+const MAX_PEOPLE = 12
+const PCOL = ['#2457a6', '#2a7f7a', '#7a4f9a', '#a6762a', '#a8506a', '#4a5568', '#3b8bc2', '#5f8a2f', '#b0562e', '#6b5bc4', '#2f6f4f', '#8a6d3b']
 interface Person { n: string; y: Year; s: string }
 
 function Compare() {
@@ -253,7 +255,7 @@ function Compare() {
   }, [q])
 
   const add = (p: Person) => {
-    if (people.length >= 5) { toast('You can compare up to 6 people at once.'); return }
+    if (people.length >= MAX_PEOPLE - 1) { toast(`You can compare up to ${MAX_PEOPLE} people at once (you and ${MAX_PEOPLE - 1} others).`); return }
     setPeople([...people, p])
     setQ('')
   }
@@ -331,7 +333,9 @@ function Compare() {
                   <tr>
                     <td className="tm"><b>{sl.starts}</b>till {sl.ends}</td>
                     {cells.map((c, i) => <td key={i}>{c.busy.length
-                      ? <div className="cell">{c.busy.map((x, k) => <span key={k} className="pb" style={{ ['--c' as string]: x.p.c }} title={`${x.p.n}: ${x.c!.name}`}>{x.p.n.split(' ')[0]} · {x.c!.code}</span>)}</div>
+                      ? <div className="cell">{(c.busy.length > 4 ? c.busy.slice(0, 3) : c.busy).map((x, k) => <span key={k} className="pb" style={{ ['--c' as string]: x.p.c }} title={`${x.p.n}: ${x.c!.name}`}>{x.p.n.split(' ')[0]} · {x.c!.code}</span>)}
+                        {c.busy.length > 4 && <span className="pb more" title={c.busy.slice(3).map(x => `${x.p.n}: ${x.c!.name}`).join('\n')}>+{c.busy.length - 3} more in class</span>}
+                        {all.length > 2 && <span className="pfree">{all.length - c.busy.length} of {all.length} free</span>}</div>
                       : <div className="cell free">All free</div>}</td>)}
                   </tr>
                   </Fragment>
