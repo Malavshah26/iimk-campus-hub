@@ -25,6 +25,9 @@ function Drum({ frac, color }: { frac: number; color: string }) {
   )
 }
 
+const PRESETS = [30, 45, 60]
+const MIN_CYCLE = 5, MAX_CYCLE = 180
+
 export function Laundry() {
   useTick(20000)
   const { uid, profile } = useMe()
@@ -32,6 +35,11 @@ export function Laundry() {
   const toast = useToast()
   const [hostel, setHostel] = useState(() => local('hub.hostel', profile.hostel || ref.hostels[0]?.code || 'A'))
   const [cycle, setCycle] = useState(() => local('hub.cycle', 45))
+  // Preset cycles, or any length the student types in (5 min to 3 h); the wash-done alert fires at the end either way.
+  const [custom, setCustom] = useState(() => !PRESETS.includes(cycle))
+  const [typed, setTyped] = useState(() => String(cycle))
+  const pickCycle = (n: number) => { setCycle(n); saveLocal('hub.cycle', n) }
+  const typedOk = /^\d{1,3}$/.test(typed.trim()) && +typed >= MIN_CYCLE && +typed <= MAX_CYCLE
   const washers = useLive<Washer>('washers', () => supabase.from('washers').select('*, user:profiles!washers_user_id_fkey(name)') as never, ['washers'])
   const queue = useLive<QueueRow>('queue', () => supabase.from('washer_queue').select('*, user:profiles!washer_queue_user_id_fkey(name)').order('created_at') as never, ['washer_queue'])
 
@@ -45,6 +53,7 @@ export function Laundry() {
     washers.reload(); queue.reload()
   }
   const start = async (id: string) => {
+    if (custom && !typedOk) return toast(`Type a cycle length between ${MIN_CYCLE} and ${MAX_CYCLE} minutes.`)
     const t = Date.now()
     await run(supabase.from('washers').upsert({ id, hostel: h!.code, status: 'ok', started_at: new Date(t).toISOString(), ends_at: new Date(t + cycle * 60000).toISOString(), user_id: uid, updated_at: new Date(t).toISOString() }))
     await supabase.from('washer_queue').delete().eq('washer_id', id).eq('user_id', uid)
@@ -68,7 +77,15 @@ export function Laundry() {
             })}
           </select></div>
       </div>
-      <Chips label="Cycle length" value={String(cycle)} onChange={v => { setCycle(+v); saveLocal('hub.cycle', +v) }} options={[['30', '30 min'], ['45', '45 min'], ['60', '60 min']]} />
+      <Chips label="Cycle length" value={custom ? 'custom' : String(cycle)}
+        onChange={v => { if (v === 'custom') { setCustom(true); if (typedOk) pickCycle(+typed) } else { setCustom(false); pickCycle(+v) } }}
+        options={[...PRESETS.map(n => [String(n), n + ' min'] as [string, string]), ['custom', custom && typedOk ? `Custom · ${cycle} min` : 'Custom']]} />
+      {custom && <div className="sel" style={{ marginTop: 0 }}>
+        <div><label className="lab" htmlFor="w-min">Cycle length (minutes)</label>
+          <input id="w-min" type="number" inputMode="numeric" min={MIN_CYCLE} max={MAX_CYCLE} step={1} value={typed} style={{ width: '9em' }}
+            onChange={e => { setTyped(e.target.value); const n = +e.target.value; if (/^\d{1,3}$/.test(e.target.value.trim()) && n >= MIN_CYCLE && n <= MAX_CYCLE) pickCycle(n) }} /></div>
+        <p className="note" style={{ alignSelf: 'end', margin: '0 0 10px' }}>{typedOk ? `You’ll get a reminder at ${hhmm(Date.now() + cycle * 60000)} if you start now.` : `Between ${MIN_CYCLE} and ${MAX_CYCLE} minutes, as shown on the machine.`}</p>
+      </div>}
       <div className="wash">
         {Array.from({ length: h.machines }, (_, i) => {
           const id = `${h.code}-${i + 1}`
@@ -102,7 +119,7 @@ export function Laundry() {
                   ? <button className="btn" onClick={() => run(supabase.from('washers').update({ ends_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id))}>I’m done</button>
                   : inQ ? <button className="btn" onClick={() => run(supabase.from('washer_queue').delete().eq('washer_id', id).eq('user_id', uid))}>Leave queue</button>
                     : <button className="btn" onClick={async () => { await ensure(id); run(supabase.from('washer_queue').insert({ washer_id: id })) }}>Join queue</button>)}
-                {st === 'free' && <button className="btn" onClick={() => start(id)}>Start · {cycle} min</button>}
+                {st === 'free' && <button className="btn" disabled={custom && !typedOk} onClick={() => start(id)}>Start · {cycle} min</button>}
                 {st === 'free' && inQ && <button className="btn" onClick={() => run(supabase.from('washer_queue').delete().eq('washer_id', id).eq('user_id', uid))}>Leave queue</button>}
                 {st !== 'broken' && <button className="btn" onClick={() => run(supabase.from('washers').upsert({ id, hostel: h.code, status: 'broken', ends_at: null, updated_at: new Date().toISOString() }))}>Report issue</button>}
               </div>
